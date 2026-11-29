@@ -779,7 +779,7 @@ function showTip(el){let b=document.getElementById("tipb");if(!b){b=document.cre
   // icons inside tappable rows: a tap goes to the row, a press-and-hold shows the hint
   const inAction=el=>{for(let p=el.parentElement;p&&p!==document.body;p=p.parentElement){if(p.id==="lvlchip"||p.tagName==="BUTTON"||p.tagName==="A")return true;for(const k in p.dataset){if(k!=="tip"&&k!=="arm")return true;}}return false;};
   let lp=null,lpFired=false;
-  document.addEventListener("pointerdown",e=>{lpFired=false;const t=tipsOn&&e.target.closest&&e.target.closest("[data-tip]");if(!t)return;clearTimeout(lp);lp=setTimeout(()=>{lpFired=true;showTip(t);},450);},true);
+  document.addEventListener("pointerdown",e=>{lpFired=false;const t=tipsOn&&e.target.closest&&e.target.closest("[data-tip]");if(!t)return;clearTimeout(lp);lp=setTimeout(()=>{lpFired=true;showTip(t);},600);},true);
   ["pointerup","pointercancel","pointermove"].forEach(ev=>document.addEventListener(ev,e=>{if(ev==="pointermove"&&Math.abs(e.movementX)+Math.abs(e.movementY)<4)return;clearTimeout(lp);},true));
   document.addEventListener("contextmenu",e=>{if(e.target.closest&&e.target.closest("[data-tip]"))e.preventDefault();},true);
   document.addEventListener("click",e=>{const t=e.target.closest&&e.target.closest("[data-tip]");

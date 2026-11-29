@@ -1051,6 +1051,7 @@ function advance(){
   if(p.type==="ccg"){playCCGs(sum);updatePolls();evts=recruitTick(0.5,{});contractTalks(sum);}
   if(p.type==="sel"){selectCFP(sum);seasonAwards(sum);playBowls(sum);coachingCarousel(sum);rerankUpdate("Final regular-season");}
   if(p.type==="cfp"){playCFPRound(p.round,sum);if(p.round===4)programPerception(sum);evts=p.round<=2?recruitTick(0.4,{}):[];}
+  if(p.type!=="portal"&&S.portalOpen)portalTick(false,sum);
   if(p.type==="portal"){
     if(!S.portalOpen)openPortal(sum);
     portalTick(p.key==="portal2",sum);
@@ -1129,15 +1130,15 @@ function portalSign(q,dest){
   else{(T(dest).roster=T(dest).roster||[]).push(pl);}
 }
 function portalTick(final,sum){
-  const uid=U().teamId;const dm=DIFF_MULT[U().diff]||1;
+  const uid=U().teamId;const dm=DIFF_MULT[U().diff]||1;let wkC=0;const wkMine=[];
   S.portal.forEach(p=>{if(p.com)return;
-    p.off.forEach(id=>{if(id===uid)return;const t=T(id);p.int[id]=(p.int[id]||0)+15*attract(t,p)*rnd(0.6,1.4)*dm*Math.pow(t.nil/5.5,1.1);});
+    p.off.forEach(id=>{if(id===uid)return;const t=T(id);p.int[id]=(p.int[id]||0)+9.5*attract(t,p)*rnd(0.6,1.4)*dm*Math.pow(t.nil/5.5,1.1);});
     let ranked=p.off.map(id=>[id,p.int[id]||0]).sort((a,b)=>b[1]-a[1]);if(!ranked.length)return;
     // bidding war: rich programs counter when someone else leads for a good player
     if(p.rank<=150&&ranked[0][0]===uid&&p.off.includes(uid)){ranked.slice(1,3).forEach(([id])=>{const t=T(id);if(t.nil>=5&&R()<0.35+t.nil/30){const b=rnd(8,20)*t.nil/6*dm;p.int[id]+=b;if(!p.bidN){p.bidN=1;sum.lines.push(`💸 ${t.school} jumped into a NIL bidding war for portal ${p.pos} ${rName(p)}.`);}}});
       ranked=p.off.map(id=>[id,p.int[id]||0]).sort((a,b)=>b[1]-a[1]);}
     const [top0,tp]=ranked[0];const sp=ranked[1]?ranked[1][1]:0;
-    if((final&&tp>8)||(tp>=55&&tp>=sp*1.15&&R()<0.4)){
+    if((final&&tp>8)||(tp>=40&&tp>=sp*1.12&&R()<0.42)){wkC=(wkC||0)+1;if(ranked.some(x=>x[0]===uid))wkMine.push(p);
       // he weighs his top options rather than taking the leader automatically
       const pool=ranked.slice(0,3).filter(x=>x[1]>=tp*0.55);const top=wpick(pool,x=>Math.pow(x[1],3.2))[0];
       p.com=top;p.signed=true;portalSign(p,top);
@@ -1145,6 +1146,8 @@ function portalTick(final,sum){
       if(top===uid){gainDXP(8);addNews(`🌀 PORTAL COMMIT: ${p.tOvr} OVR ${p.pos} ${rName(p)} (from ${T(p.from).school}) picks ${UT().school}!`,"user");sum.lines.push(`🌀 Portal pickup: ${p.pos} ${rName(p)} (${p.tOvr} OVR) from ${T(p.from).school}.`);}
       else if(p.rank<=40)addNews(`🌀 Top portal ${p.pos} ${rName(p)} (${p.tOvr} OVR, ex-${T(p.from).school}) commits to ${T(top).school}.`,"portal",top);
     }});
+  if(!final){const left=S.portal.filter(p=>!p.com).length;const myOpen=S.portal.filter(p=>!p.com&&p.off.includes(uid)).length;
+    sum.lines.push(`🌀 Portal this week: ${wkC} players committed. ${left} still available${myOpen?` — ${myOpen} you've offered are still deciding`:""}. The window closes ${phase().key==="portal2"?"now":"Jan 14"}.`);}
   if(final){
     (S.retention||[]).slice().forEach(x=>hcRetention(x.pid,sum));
     S.portalHist=S.portal.filter(p=>p.com===uid).map(p=>({n:rName(p),pos:p.pos,ovr:p.tOvr,from:p.from}));
@@ -1421,12 +1424,12 @@ function campResults(sum){
   const mvp=movers[0];if(mvp&&mvp.d>0){addNews(`🏕️ Camp season MVP: ${mvp.r.pos} ${rName(mvp.r)} shot up ${mvp.d} spots to #${mvp.r.rank} after testing.`,"rank");feed(mvp.r,`Showcase MVP 🏆 Numbers don't lie. #${mvp.r.rank} now.`);}
   sum.lines.push(`🏕️ Camp season wrapped: ${ids.size} prospects tested. The services re-ranked everyone who showed up.`);S.camps=null;
 }
-function allStarWeek(sum,evts){const sy=S.classYear;const inv=S.recruits.filter(r=>r.cls===sy&&!r.signed).sort((a,b)=>a.rank-b.rank).slice(0,100);
-  S.allstar={y:S.year,inv:inv.map(r=>r.id)};let ann=0;
+function allStarSetup(){if(S.allstar&&S.allstar.y===S.year)return;const sy=S.classYear;const inv=S.recruits.filter(r=>r.cls===sy&&!r.signed).sort((a,b)=>a.rank-b.rank).slice(0,100);S.allstar={y:S.year,inv:inv.map(r=>r.id)};}
+function allStarWeek(sum,evts){allStarSetup();const inv=S.allstar.inv.map(findRec).filter(r=>r&&!r.signed);let ann=0;
   inv.forEach(r=>{if(r.com||R()>0.55)return;const ranked=r.off.map(id=>[id,r.int[id]||0]).sort((a,b)=>b[1]-a[1]);if(!ranked.length||ranked[0][1]<20)return;doCommit(r,ranked[0][0],ranked,evts);ann++;
     feed(r,`🧢 Picked up the ${T(ranked[0][0]).school} hat live at the All-American Bowl!`);});
   addNews(`🎙️ All-American Bowl: ${ann} uncommitted stars announced their decisions on national TV.`,"rank");sum.lines.push(`🎙️ All-American Bowl week: ${ann} top recruits announced live.`);}
-function scoutAllStar(){if(!S.allstar||S.allstar.y!==S.year||phase().key!=="allstar")return {ok:false,msg:"Nothing to scout right now."};if(S.allstar.done)return {ok:false,msg:"Already scouted practices."};if(!canSpend(5))return {ok:false,msg:"Need 5 hours."};
+function scoutAllStar(){if(phase().key==="allstar")allStarSetup();if(!S.allstar||S.allstar.y!==S.year||phase().key!=="allstar")return {ok:false,msg:"Nothing to scout right now."};if(S.allstar.done)return {ok:false,msg:"Already scouted practices."};if(!canSpend(5))return {ok:false,msg:"Need 5 hours."};
   spend(5);S.allstar.done=true;S.allstar.inv.forEach(id=>{const r=findRec(id);if(r){r.sc=Math.min(100,r.sc+20);revealTrait(r,"any",0.25);}});gainXP("eval",5);return {ok:true,msg:"All-star practice evals filed on 100 seniors."};}
 function isDead(){return !!(phase()&&phase().dead);}
 
