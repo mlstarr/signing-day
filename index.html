@@ -2452,7 +2452,7 @@ function renderTabs(){
 function bindCommon(root){
   root.querySelectorAll("[data-team]").forEach(e=>e.onclick=ev=>{ev.stopPropagation();openTeam(e.dataset.team);});
   root.querySelectorAll("[data-rid]").forEach(e=>e.onclick=ev=>{if(ev.target.closest(".star"))return;openRecruit(e.dataset.rid);});
-  root.querySelectorAll(".star[data-tg]").forEach(e=>e.onclick=ev=>{ev.stopPropagation();const r=recById(e.dataset.tg);if(r.portal){toast("Portal players don't use the priority board — just work them fast.");return;}const res=toggleTarget(r);if(!res.ok)toast(res.msg,true);save();render();});
+  root.querySelectorAll(".star[data-tg]").forEach(e=>e.onclick=ev=>{ev.stopPropagation();const r=recById(e.dataset.tg);if(r.portal){toast("Portal players don't use the priority board — just work them fast.");return;}const res=toggleTarget(r);if(!res.ok)toast(res.msg,true);saveSoon();render();});
   root.querySelectorAll("[data-go]").forEach(e=>e.onclick=()=>{const [tab,sub]=e.dataset.go.split(":");ui.tab=tab;if(sub&&tab==="board")ui.board.st=sub;if(sub&&tab==="team")ui.team=sub;if(sub&&tab==="polls")ui.poll=sub;render();window.scrollTo(0,0);});
 }
 
@@ -2461,7 +2461,7 @@ function doAdvance(){
   const btn=$("#adv");btn.disabled=true;btn.textContent="Simulating…";
   setTimeout(()=>{
     let sum;try{sum=advance();}catch(e){console.error(e);toast("Sim error: "+e.message,true);btn.disabled=false;btn.textContent="Advance ▶";return;}
-    render();showSummary(sum);
+    render();showSummary(sum);saveSoon(600);
   },30);
 }
 function showSummary(sum){
@@ -2483,7 +2483,7 @@ function afterSummary(sum){
   if(S.events.length){showEvent();return;}
 }
 function showCeremony(next){
-  const c=S.ceremonies.shift();save();const r=S.recruits.find(x=>x.id===c.rid);if(!r){next();return;}
+  const c=S.ceremonies.shift();saveSoon();const r=S.recruits.find(x=>x.id===c.rid);if(!r){next();return;}
   const h=`<div class="cer"><div class="cer-k">📢 DECISION DAY</div><h2>${stars(r.stars)} ${r.pos} ${esc(rName(r))}</h2><div class="muted">#${r.rank} nationally · ${esc(r.city)}, ${r.st}</div>
    <div class="hats">${c.hats.map(id=>`<div class="hat" data-h="${id}">${badge(id,true)}<span>${esc(T(id).school)}</span></div>`).join("")}</div>
    <div id="cermsg" class="cer-msg">He reaches under the table…</div><button class="btn pri wide" id="cerok" disabled>…</button></div>`;
@@ -2497,7 +2497,7 @@ function showCeremony(next){
 }
 function showPendingJob(next){
   const j=S.pendingJob;const t=UT();let h="";
-  const done=()=>{S.pendingJob=null;save();closeSheet();render();next();};
+  const done=()=>{S.pendingJob=null;saveSoon();closeSheet();render();next();};
   if(j.type==="follow"){const to=T(j.to);
     h=`<h2>🧳 ${esc(j.coach)} is leaving</h2><p><b>${esc(to.school)}</b> just hired ${j.role?"your "+esc(j.role):"your head coach"}${j.role?" as its head coach":""}. He wants you to come with him and run recruiting there.</p>
      <div class="card in"><div class="grid4"><div class="stat"><b>${Math.round(to.prestige)}</b><span>Prestige</span></div><div class="stat"><b>${to.nil.toFixed(1)}</b><span>NIL power</span></div><div class="stat"><b>${Math.round(to.fac)}</b><span>Facilities</span></div><div class="stat"><b>${to.w}-${to.l}</b><span>Record</span></div></div>
@@ -2523,19 +2523,19 @@ function showPendingJob(next){
 function showEvent(){
   const e=S.events[0];if(!e)return;
   openSheet(`<h2>${esc(e.title)}</h2><p>${esc(e.text)}</p><div class="col">${e.opts.map(o=>`<button class="btn" data-ch="${o[1]}">${esc(o[0])}</button>`).join("")}</div>`,"ev");
-  document.querySelectorAll("[data-ch]").forEach(b=>b.onclick=()=>{const m=resolveEvent(b.dataset.ch);save();closeSheet();render();if(m)toast(m);});
+  document.querySelectorAll("[data-ch]").forEach(b=>b.onclick=()=>{const m=resolveEvent(b.dataset.ch);saveSoon();closeSheet();render();if(m)toast(m);});
 }
 function showOffers(ids,next,kept){
   openSheet(`<h2>📞 Job offers</h2><p>Your work hasn't gone unnoticed. These programs want you as their Director of Recruiting. Taking a job means a new roster, new budget, and a new board.</p>
    <div class="col">${ids.map(id=>`<button class="btn" data-job="${id}">${badge(id)} ${esc(T(id).school)} — HC ${esc(T(id).coach.name)} · Prestige ${T(id).prestige}</button>`).join("")}<button class="btn pri" id="stay">${kept?"Never mind — stay with the new staff":"Stay at "+esc(UT().school)}</button></div>`,"job");
-  document.querySelectorAll("[data-job]").forEach(b=>b.onclick=()=>{takeJob(b.dataset.job);setGoals();save();closeSheet();render();toast(`Welcome to ${T(b.dataset.job).school}!`);next();});
+  document.querySelectorAll("[data-job]").forEach(b=>b.onclick=()=>{takeJob(b.dataset.job);setGoals();saveSoon();closeSheet();render();toast(`Welcome to ${T(b.dataset.job).school}!`);next();});
   $("#stay").onclick=()=>{closeSheet();U().rep=clamp(U().rep+1,0,100);next();};
 }
 function showFired(sum){
   const t=UT();const alt=S.teamIds.filter(id=>T(id).prestige<t.prestige-5).sort(()=>Math.random()-0.5).slice(0,3);
   openSheet(`<h2>📉 You've been let go</h2><p>The AD at ${esc(t.school)} has decided to go in a different direction. A few lower-profile programs are interested.</p>
    <div class="col">${alt.map(id=>`<button class="btn" data-job="${id}">${badge(id)} ${esc(T(id).school)}</button>`).join("")}<button class="btn" id="ngf">Start a new career</button></div>`,"fired");
-  document.querySelectorAll("[data-job]").forEach(b=>b.onclick=()=>{takeJob(b.dataset.job);U().rep=clamp(U().rep-5,0,100);setGoals();save();closeSheet();render();});
+  document.querySelectorAll("[data-job]").forEach(b=>b.onclick=()=>{takeJob(b.dataset.job);U().rep=clamp(U().rep-5,0,100);setGoals();saveSoon();closeSheet();render();});
   $("#ngf").onclick=()=>{deleteSlot(S.slot);S=null;closeSheet();render();};
 }
 
@@ -2582,9 +2582,9 @@ function vHome(){
   h+=`<div class="card"><div class="ch">📰 Newswire</div><div class="chips">${[["mine","My program"],["feed","📱 Feed"],["rec","Recruiting"],["games","Games"],["coach","Carousel/Portal"],["all","All"]].map(([k,l])=>`<button class="cp ${f===k?"on":""}" data-news="${k}">${l}</button>`).join("")}</div>
    <div class="news">${f==="feed"?((S.feed||[]).slice(0,60).map(x=>`<div class="ni fd" data-rid="${x.rid}"><span class="nph">${esc(x.ph)} · ${x.st}★ ${esc(x.n)}</span>${esc(x.t)}</div>`).join("")||"<p class='muted'>Quiet on social media.</p>"):items.length?items.map(n=>`<div class="ni"><span class="nph">${esc(n.ph)}</span>${esc(n.t)}</div>`).join(""):"<p class='muted'>Nothing yet.</p>"}</div></div>`;
   setTimeout(()=>{document.querySelectorAll("[data-news]").forEach(b=>b.onclick=()=>{ui.news=b.dataset.news;render();});const eb=$("#evbtn");if(eb)eb.onclick=showEvent;const pb=$("#ppbtn");if(pb)pb.onclick=()=>{ui.tab="office";ui.office="career";render();window.scrollTo(0,0);};
-    document.querySelectorAll("[data-camp]").forEach(b=>b.onclick=()=>{const res=attendCamp(+b.dataset.camp);save();render();toast(res.msg,!res.ok);});
-    const hc=$("#hostcamp");if(hc)hc.onclick=()=>{const res=hostCamp();save();render();toast(res.msg,!res.ok);};
-    const as=$("#asscout");if(as)as.onclick=()=>{const res=scoutAllStar();save();render();toast(res.msg,!res.ok);};
+    document.querySelectorAll("[data-camp]").forEach(b=>b.onclick=()=>{const res=attendCamp(+b.dataset.camp);saveSoon();render();toast(res.msg,!res.ok);});
+    const hc=$("#hostcamp");if(hc)hc.onclick=()=>{const res=hostCamp();saveSoon();render();toast(res.msg,!res.ok);};
+    const as=$("#asscout");if(as)as.onclick=()=>{const res=scoutAllStar();saveSoon();render();toast(res.msg,!res.ok);};
     document.querySelectorAll(".fd[data-rid]").forEach(e=>e.onclick=()=>openRecruit(e.dataset.rid));},0);
   return h;
 }
@@ -2727,7 +2727,7 @@ function recruitHTML(r){
 }
 function bindRecruit(r){
   const body=$("#sheetBody");
-  const refresh=(msg,bad)=>{save();const top=body.scrollTop;body.innerHTML=recruitHTML(r);bindCommon(body);bindRecruit(r);body.scrollTop=top;renderTop();if(msg)toast(msg,bad);};
+  const refresh=(msg,bad)=>{saveSoon();const top=body.scrollTop;body.innerHTML=recruitHTML(r);bindCommon(body);bindRecruit(r);body.scrollTop=top;renderTop();if(msg)toast(msg,bad);};
   body.querySelectorAll("[data-a]").forEach(b=>b.onclick=()=>{
     const a=b.dataset.a;const sub=$("#subact");
     if(a==="pitch"){sub.innerHTML=`<div class="ch small">Choose your pitch</div><div class="acts">${MOTIVES.map((m,i)=>{const g=grade(UT(),r,m[0]);const k=r.known&(1<<i);return `<button class="btn" data-p="${m[0]}">${m[1]}<small>Your grade ${m[0]==="nil"&&!r.nilO?"—":gradeL(g)}${k?" · "+motLevel(r.mot[i]):""}</small></button>`;}).join("")}</div>`;
@@ -2837,10 +2837,10 @@ function vTeam(){
   }
   setTimeout(()=>{document.querySelectorAll("[data-tm]").forEach(b=>b.onclick=()=>{ui.team=b.dataset.tm;render();});
     document.querySelectorAll("[data-pid]").forEach(e=>e.onclick=()=>openPlayer(+e.dataset.pid));
-    document.querySelectorAll("[data-hire]").forEach(b=>b.onclick=()=>{const [i,c]=b.dataset.hire.split(":").map(Number);const res=recommendAssistant(i,c);save();render();toast(res.msg,!res.ok);});
-    document.querySelectorAll("[data-fire]").forEach(b=>b.onclick=()=>{if(!b.dataset.arm){b.dataset.arm=1;b.textContent="Tell Coach?";return;}const res=raiseConcern(+b.dataset.fire);save();render();if(res.msg)toast(res.msg,!res.ok);});
-    document.querySelectorAll("[data-keep]").forEach(b=>b.onclick=()=>{const res=resolveRetention(+b.dataset.keep,true);save();render();if(res)toast(res.msg,!res.ok);});
-    document.querySelectorAll("[data-let]").forEach(b=>b.onclick=()=>{const res=resolveRetention(+b.dataset.let,false);save();render();if(res)toast(res.msg,!res.ok);});
+    document.querySelectorAll("[data-hire]").forEach(b=>b.onclick=()=>{const [i,c]=b.dataset.hire.split(":").map(Number);const res=recommendAssistant(i,c);saveSoon();render();toast(res.msg,!res.ok);});
+    document.querySelectorAll("[data-fire]").forEach(b=>b.onclick=()=>{if(!b.dataset.arm){b.dataset.arm=1;b.textContent="Tell Coach?";return;}const res=raiseConcern(+b.dataset.fire);saveSoon();render();if(res.msg)toast(res.msg,!res.ok);});
+    document.querySelectorAll("[data-keep]").forEach(b=>b.onclick=()=>{const res=resolveRetention(+b.dataset.keep,true);saveSoon();render();if(res)toast(res.msg,!res.ok);});
+    document.querySelectorAll("[data-let]").forEach(b=>b.onclick=()=>{const res=resolveRetention(+b.dataset.let,false);saveSoon();render();if(res)toast(res.msg,!res.ok);});
     bindUpgrades();},0);
   return h;
 }
@@ -2850,7 +2850,7 @@ function upgradesHTML(){
    <div class="small muted">Earn points by hitting AD goals on Signing Day.</div>
    ${(()=>{const bs=boosterState();return `<button class="btn wide" id="booster" ${bs.left<=0||bs.wait>0||U().hours<BOOSTER_H?"disabled":""}>🥩 Host a booster dinner (${BOOSTER_H}h) — raise collective money</button><div class="small muted">${bs.left<=0?"Donors are tapped out until next year.":bs.wait>0?`${bs.left} left this year · next one in ${bs.wait} week${bs.wait>1?"s":""}.`:`${bs.left} of ${BOOSTER_MAX} left this year — each one raises less than the last. Wins and rankings make them bigger.`}</div>`;})()}</div>`;
 }
-function bindUpgrades(){document.querySelectorAll("[data-up]").forEach(b=>b.onclick=()=>{if(upgrade(b.dataset.up)){save();render();toast("Upgraded!");}});const bo=$("#booster");if(bo)bo.onclick=()=>{const res=boosterEvent();save();render();toast(res.msg,!res.ok);};}
+function bindUpgrades(){document.querySelectorAll("[data-up]").forEach(b=>b.onclick=()=>{if(upgrade(b.dataset.up)){saveSoon();render();toast("Upgraded!");}});const bo=$("#booster");if(bo)bo.onclick=()=>{const res=boosterEvent();saveSoon();render();toast(res.msg,!res.ok);};}
 
 // ---------- POLLS ----------
 function vPolls(){
@@ -3005,19 +3005,19 @@ function vOffice(){
   }
   setTimeout(()=>{
     document.querySelectorAll("[data-of]").forEach(b=>b.onclick=()=>{ui.office=b.dataset.of;render();});bindUpgrades();
-    document.querySelectorAll("[data-perk]").forEach(b=>b.onclick=()=>{if(buyPerk(b.dataset.perk)){save();render();toast("Perk unlocked: "+PERKS.find(p=>p.k===b.dataset.perk).n);}});
-    document.querySelectorAll("[data-adr]").forEach(b=>b.onclick=()=>{const res=adRequest(b.dataset.adr);save();render();toast(res.msg,!res.ok);});
+    document.querySelectorAll("[data-perk]").forEach(b=>b.onclick=()=>{if(buyPerk(b.dataset.perk)){saveSoon();render();toast("Perk unlocked: "+PERKS.find(p=>p.k===b.dataset.perk).n);}});
+    document.querySelectorAll("[data-adr]").forEach(b=>b.onclick=()=>{const res=adRequest(b.dataset.adr);saveSoon();render();toast(res.msg,!res.ok);});
     document.querySelectorAll("[data-hsq]").forEach(b=>b.onclick=()=>{const nm=b.dataset.hsq;ui.tab="board";ui.board.st="all";ui.board.q=nm.split(" ")[0];ui.board.n=40;render();window.scrollTo(0,0);});
-    const cet=$("#cet");if(cet){cet.onchange=e=>{ui.ce=e.target.value;render();};$("#cesave").onclick=()=>{const c=T(ui.ce||U().teamId).coach;c.name=$("#cen").value.trim()||c.name;c.rec=clamp(+$("#cer").value||c.rec,40,99);c.dev=clamp(+$("#ced").value||c.dev,40,99);c.game=clamp(+$("#ceg").value||c.game,40,99);save();toast("Coach saved.");render();};}
+    const cet=$("#cet");if(cet){cet.onchange=e=>{ui.ce=e.target.value;render();};$("#cesave").onclick=()=>{const c=T(ui.ce||U().teamId).coach;c.name=$("#cen").value.trim()||c.name;c.rec=clamp(+$("#cer").value||c.rec,40,99);c.dev=clamp(+$("#ced").value||c.dev,40,99);c.game=clamp(+$("#ceg").value||c.game,40,99);saveSoon();toast("Coach saved.");render();};}
     const ex=$("#exp");if(ex)ex.onclick=()=>{const blob=new Blob([serialize()],{type:"application/json"});const a=document.createElement("a");a.href=URL.createObjectURL(blob);a.download=`signing-day-${UT().abbr}-${S.year}.json`;a.click();};
-    const im=$("#imp");if(im)im.onchange=e=>{const f=e.target.files[0];if(!f)return;const rd=new FileReader();rd.onload=()=>{try{const o=JSON.parse(rd.result);if(o.v!==SAVE_VER)throw 0;const n=S.slot;S=o;S.slot=n;save();render();toast("Save loaded.");}catch(err){toast("Bad or outdated save file.",true);}};rd.readAsText(f);};
+    const im=$("#imp");if(im)im.onchange=e=>{const f=e.target.files[0];if(!f)return;const rd=new FileReader();rd.onload=()=>{try{const o=JSON.parse(rd.result);if(o.v!==SAVE_VER)throw 0;const n=S.slot;S=o;S.slot=n;saveSoon();render();toast("Save loaded.");}catch(err){toast("Bad or outdated save file.",true);}};rd.readAsText(f);};
     const ng=$("#ngb");if(ng)ng.onclick=()=>{if(!ng.dataset.arm){ng.dataset.arm=1;ng.textContent="Tap again to delete this career";return;}const n=S.slot;deleteSlot(n);S=null;ngSlot=n;ngMode="new";applyTheme(null);render();};
     document.querySelectorAll("[data-slotload]").forEach(b=>b.onclick=async()=>{b.textContent="Loading…";const ok=await loadSlot(+b.dataset.slotload);if(ok){ui.tab="home";render();toast("Career loaded.");}else toast("Couldn't load that slot.",true);});
-    document.querySelectorAll("[data-slotnew]").forEach(b=>b.onclick=async()=>{await save().catch(()=>{});S=null;ngSlot=+b.dataset.slotnew;ngMode="new";applyTheme(null);render();});
+    document.querySelectorAll("[data-slotnew]").forEach(b=>b.onclick=async()=>{await flushSave();S=null;ngSlot=+b.dataset.slotnew;ngMode="new";applyTheme(null);render();});
     document.querySelectorAll("[data-slotdel]").forEach(b=>b.onclick=()=>{if(!b.dataset.arm){b.dataset.arm=1;b.textContent="Sure?";return;}deleteSlot(+b.dataset.slotdel);render();});
     const rt=$("#retire");if(rt)rt.onclick=()=>{if(!rt.dataset.arm){rt.dataset.arm=1;rt.textContent="Tap again to retire for good";return;}showRetire();};
     const cp=$("#cpy");if(cp)cp.onclick=()=>{try{navigator.clipboard.writeText(serialize()).then(()=>toast("Save copied."),()=>toast("Clipboard blocked here — use Download.",true));}catch(e){toast("Clipboard unavailable.",true);}};
-    const pg=$("#pstgo");if(pg)pg.onclick=()=>{try{const o=JSON.parse($("#pst").value);if(!o.teams||o.v!==SAVE_VER)throw 0;const n=S.slot;S=o;S.slot=n;save();render();toast("Save loaded.");}catch(e){toast("That doesn't look like a current save.",true);}};
+    const pg=$("#pstgo");if(pg)pg.onclick=()=>{try{const o=JSON.parse($("#pst").value);if(!o.teams||o.v!==SAVE_VER)throw 0;const n=S.slot;S=o;S.slot=n;saveSoon();render();toast("Save loaded.");}catch(e){toast("That doesn't look like a current save.",true);}};
   },0);
   return h;
 }
@@ -3078,7 +3078,7 @@ function openGameMenu(){
    <button class="btn wide" id="gm-help">📖 How to play</button>
    <button class="btn wide" id="gm-tips">💬 Icon hints: ${tipsOn?"On":"Off"}</button>`);
   $("#gm-tips").onclick=e=>{setTips(!tipsOn);e.target.textContent="💬 Icon hints: "+(tipsOn?"On":"Off");toast(tipsOn?"Tap an icon to see what it means — press and hold on icons inside rows.":"Icon hints off.");};
-  const exit=async(mode,btn)=>{btn.textContent="Saving…";await save().catch(()=>{});closeSheet();S=null;ngSel=null;ngSlot=null;{const mm=getMeta();mm.exit=1;setMeta(mm);}window._ngq="";applyTheme(null);ngMode=mode;render();window.scrollTo(0,0);};
+  const exit=async(mode,btn)=>{btn.textContent="Saving…";await flushSave();closeSheet();S=null;ngSel=null;ngSlot=null;{const mm=getMeta();mm.exit=1;setMeta(mm);}window._ngq="";applyTheme(null);ngMode=mode;render();window.scrollTo(0,0);};
   $("#gm-resume").onclick=closeSheet;
   $("#gm-menu").onclick=e=>exit(null,e.target);
   $("#gm-new").onclick=async e=>{await exit(null,e.target);$("#mmnew").click();};
@@ -3107,7 +3107,7 @@ function renderNewGame(){
   let to;$("#ngq").oninput=e=>{clearTimeout(to);to=setTimeout(()=>{window._ngq=e.target.value;window._ngn=$("#ngname").value;renderNewGame();const i=$("#ngq");i.focus();i.setSelectionRange(i.value.length,i.value.length);},300);};
   if(window._ngd)$("#ngdiff").value=window._ngd;$("#ngdiff").onchange=e=>{window._ngd=e.target.value;};
   $("#ngstart").onclick=()=>{const name=$("#ngname").value.trim()||"Director";const diff=$("#ngdiff").value;$("#ngstart").textContent="Building the 2026 world…";$("#ngstart").disabled=true;
-    setTimeout(()=>{const m=getMeta();let slot=ngSlot||[1,2,3].find(n=>!m.slots[n])||m.active||1;ngSlot=null;ngMode=null;newGame(ngSel,name,diff,slot);save();ui.tab="home";render();window.scrollTo(0,0);
+    setTimeout(()=>{const m=getMeta();let slot=ngSlot||[1,2,3].find(n=>!m.slots[n])||m.active||1;ngSlot=null;ngMode=null;newGame(ngSel,name,diff,slot);saveSoon();ui.tab="home";render();window.scrollTo(0,0);
       openSheet(`<h2>Welcome to ${esc(UT().school)}, ${esc(name)}.</h2><p>It's August ${S.year}. Head coach <b>${esc(UT().coach.name)}</b> hands you the board: the Class of ${S.classYear} already has <b>${S.recruits.filter(r=>r.com===U().teamId&&r.cls===S.classYear).length} commits</b>, and ${targetCount()} uncommitted targets are on your priority list.</p>
        <ul class="sum"><li>⭐ Star recruits to put them on your priority board.</li><li>🔎 Scout before you trust the stars.</li><li>🏟️ Book official visits for home games now.</li><li>▶ Advance when your hours are spent.</li><li>💬 Tap any icon to see what it means (press and hold on icons inside a row) — turn hints off in the ☰ menu.</li></ul><p class="small muted">Full guide: Office → How to play.</p><button class="btn pri wide" id="wok">Let's go</button>`,"sum");
       $("#wok").onclick=closeSheet;},40);};
@@ -3198,6 +3198,13 @@ function randomTeam(prev,rolls){const pool=randPool().filter(r=>r[0]!==prev);con
   $("#rroll").onclick=()=>randomTeam(r[0],rolls);
   $("#rpeek").onclick=()=>{ngSel=r[0];closeSheet();renderNewGame();const e=document.querySelector(`[data-ng="${r[0]}"]`);if(e)e.scrollIntoView({block:"center"});};
   $("#rtake").onclick=()=>{ngSel=r[0];closeSheet();renderNewGame();$("#ngstart").click();};}
+
+// ---------- DEFERRED SAVING: never block a tap on a full save ----------
+let _svT=null;
+function saveSoon(ms){clearTimeout(_svT);_svT=setTimeout(()=>{_svT=null;if(!S)return;const go=()=>{if(S)save().catch(()=>{});};if(window.requestIdleCallback)requestIdleCallback(go,{timeout:2500});else go();},ms||1500);}
+function flushSave(){if(_svT){clearTimeout(_svT);_svT=null;}return S?save().catch(()=>{}):Promise.resolve();}
+document.addEventListener("visibilitychange",()=>{if(document.hidden&&S)flushSave();});
+window.addEventListener("pagehide",()=>{if(S)flushSave();});
 
 </script>
 </body>
