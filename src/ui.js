@@ -1,4 +1,4 @@
-const BUILD="2026.11.30b";
+const BUILD="2026.11.30c";
 // ===== UI =====
 const $=s=>document.querySelector(s);
 const ui={tab:"home",board:{st:"targets",pos:"ALL",stars:0,reg:"all",sort:"rank",q:"",n:40,cls:0},news:"mine",poll:"ap",conf:"SEC",scoreWk:null,team:"roster",cls:"mine",office:"dir"};

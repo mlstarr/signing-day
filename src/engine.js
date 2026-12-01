@@ -1118,9 +1118,7 @@ function openPortal(sum){
   S.portalOpen=true;const uid=U().teamId;S.portal=[];S.draftPool=[];
   S.teamIds.forEach(id=>{if(id===uid)rosterDepartures(sum);else aiDepartures(id);});
   S.portal.sort((a,b)=>b.tOvr-a.tOvr);S.portal.forEach((p,i)=>{p.rank=i+1;});
-  S.portal.forEach(p=>{const L=p.tOvr+2;const cands=S.teamIds.filter(id=>id!==uid&&id!==p.from&&T(id).talent>=L-16&&T(id).talent<=L+12);
-    const n=p.rank<=60?rint(7,12):p.rank<=200?rint(4,8):rint(2,5);
-    wshuffle(cands,id=>Math.pow(Math.max(1,T(id).talent-L+18),1.0)*(0.6+T(id).nil/10)).slice(0,n).forEach(id=>{p.off.push(id);p.int[id]=rnd(8,22)*attract(T(id),p)*(0.7+T(id).nil/10);});});
+  S.portal.forEach(p=>aiPortalOffers(p));S.portalV=2;
   addNews(`🌀 The transfer portal is OPEN. ${S.portal.length} players entered — real players from real rosters.`,"portal");
   sum.lines.push(`🌀 Transfer portal open: ${S.portal.length} players. Use the Portal tab — they commit fast.`);
 }
@@ -1521,7 +1519,7 @@ function save(){if(!S)return Promise.resolve();const SS=S;const seq=++_saveSeq;c
     return idbPut(slotKey(n),z).then(()=>{try{localStorage.removeItem(slotKey(n));}catch(e){}},()=>{localStorage.setItem(slotKey(n),z);});})
   .then(()=>{if(seq!==_saveSeq)return;const m=getMeta();m.active=n;m.slots[n]=meta;if(S===SS)delete m.exit;setMeta(m);SS._saveErr=null;})
   .catch(e=>{SS._saveErr=String(e);console.warn("save failed",e);});}
-async function loadSlot(n){try{let z=null;try{z=await idbGet(slotKey(n));}catch(e){}if(!z)z=localStorage.getItem(slotKey(n));if(!z)return false;const js=await gunz(z);const o=JSON.parse(js);if(!o||o.v!==SAVE_VER)return false;S=o;S.slot=n;migrateFit();migrateLoy();trust();S.search=S.search||{};if(!S.recruits.some(r=>r.org0))seedOrganic(S.recruits);const m=getMeta();m.active=n;delete m.exit;setMeta(m);return true;}catch(e){console.warn(e);return false;}}
+async function loadSlot(n){try{let z=null;try{z=await idbGet(slotKey(n));}catch(e){}if(!z)z=localStorage.getItem(slotKey(n));if(!z)return false;const js=await gunz(z);const o=JSON.parse(js);if(!o||o.v!==SAVE_VER)return false;S=o;S.slot=n;migrateFit();migrateLoy();migratePortal();trust();S.search=S.search||{};if(!S.recruits.some(r=>r.org0))seedOrganic(S.recruits);const m=getMeta();m.active=n;delete m.exit;setMeta(m);return true;}catch(e){console.warn(e);return false;}}
 function deleteSlot(n){idbDel(slotKey(n));try{localStorage.removeItem(slotKey(n));}catch(e){}const m=getMeta();delete m.slots[n];setMeta(m);}
 function load(){return false;}
 
@@ -1795,3 +1793,10 @@ function resolveCtr(e,choice){const uid=U().teamId;const c=UT().coach;const ct=c
   return `The AD held firm. Coach ${nm} grumbled, but he's not going anywhere.`;}
 
 function wshuffle(a,wf){const x=a.map(v=>({v,k:Math.pow(R(),1/Math.max(1e-6,wf(v)))}));return x.sort((p,q)=>q.k-p.k).map(o=>o.v);}
+
+function aiPortalOffers(p,have){const uid=U().teamId;const L=p.tOvr+2;const cands=S.teamIds.filter(id=>id!==uid&&id!==p.from&&!p.off.includes(id)&&T(id).talent>=L-16&&T(id).talent<=L+12);
+  const n=Math.max(0,(p.rank<=60?rint(7,12):p.rank<=200?rint(4,8):rint(2,5))-(have||0));
+  wshuffle(cands,id=>Math.pow(Math.max(1,T(id).talent-L+18),1.0)*(0.6+T(id).nil/10)).slice(0,n).forEach(id=>{p.off.push(id);p.int[id]=rnd(8,22)*attract(T(id),p)*(0.7+T(id).nil/10);});}
+// saves made mid-portal under the old, softer rules get today's competition
+function migratePortal(){if(!S.portalOpen||S.portalV===2||!S.portal)return;const uid=U().teamId;
+  S.portal.forEach(p=>{if(p.com)return;const ai=p.off.filter(id=>id!==uid);ai.forEach(id=>{p.int[id]=(p.int[id]||0)*1.25+rnd(1,3);});aiPortalOffers(p,ai.length);});S.portalV=2;}
