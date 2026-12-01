@@ -1,4 +1,4 @@
-const BUILD="2026.11.30c";
+const BUILD="2026.12.01";
 // ===== UI =====
 const $=s=>document.querySelector(s);
 const ui={tab:"home",board:{st:"targets",pos:"ALL",stars:0,reg:"all",sort:"rank",q:"",n:40,cls:0},news:"mine",poll:"ap",conf:"SEC",scoreWk:null,team:"roster",cls:"mine",office:"dir"};
@@ -674,7 +674,7 @@ function renderMainMenu(){
   $("#view").innerHTML=`<div class="ngw"><div class="logo">SIGNING<br><span>DAY</span></div><div class="muted ctr">College Football · NIL & Portal Era</div>
    <div class="card"><div class="ch">Careers</div>${[1,2,3].map(n=>{const s=m.slots[n];return s?`<div class="slotr"><button class="btn wide slotb" data-cont="${n}"><b>Slot ${n}</b><span>${slotLine(s)}</span></button><button class="btn sm danger" data-del="${n}" aria-label="Delete slot ${n}">✕</button></div>`:`<div class="slotr"><button class="btn wide slotb ghost" data-newin="${n}"><b>Slot ${n}</b><span class="muted">Empty — start a new career</span></button></div>`;}).join("")}</div>
    <button class="btn pri wide" id="mmnew">＋ New career</button>
-   <p class="small muted ctr">Your game saves automatically every week.</p></div>`;
+   <p class="small muted ctr">Your game saves automatically every week.</p><p class="small muted ctr">Build ${BUILD}</p></div>`;
   document.querySelectorAll("[data-cont]").forEach(b=>b.onclick=async()=>{b.textContent="Loading…";if(await loadSlot(+b.dataset.cont)){ngMode=null;ui.tab="home";render();window.scrollTo(0,0);}else{toast("That save is from an older version and can't be loaded.",true);renderMainMenu();}});
   document.querySelectorAll("[data-del]").forEach(b=>b.onclick=()=>{if(!b.dataset.arm){b.dataset.arm=1;b.textContent="Delete?";setTimeout(()=>{if(b.isConnected){delete b.dataset.arm;b.textContent="✕";}},3000);return;}deleteSlot(+b.dataset.del);toast("Career deleted.");renderMainMenu();});
   document.querySelectorAll("[data-newin]").forEach(b=>b.onclick=()=>{ngSlot=+b.dataset.newin;ngMode="new";renderNewGame();window.scrollTo(0,0);});
