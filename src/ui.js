@@ -1,3 +1,4 @@
+const BUILD="2026.11.30b";
 // ===== UI =====
 const $=s=>document.querySelector(s);
 const ui={tab:"home",board:{st:"targets",pos:"ALL",stars:0,reg:"all",sort:"rank",q:"",n:40,cls:0},news:"mine",poll:"ap",conf:"SEC",scoreWk:null,team:"roster",cls:"mine",office:"dir"};
@@ -687,6 +688,7 @@ function openGameMenu(){
    <button class="btn wide" id="gm-new">＋ Start a new career</button>
    <button class="btn wide" id="gm-saves">💾 Saves & backups</button>
    <button class="btn wide" id="gm-help">📖 How to play</button>
+   <p class="small muted ctr">Build ${BUILD}</p>
    <button class="btn wide" id="gm-tips">💬 Icon hints: ${tipsOn?"On":"Off"}</button>`);
   $("#gm-tips").onclick=e=>{setTips(!tipsOn);e.target.textContent="💬 Icon hints: "+(tipsOn?"On":"Off");toast(tipsOn?"Tap an icon to see what it means — press and hold on icons inside rows.":"Icon hints off.");};
   const exit=async(mode,btn)=>{btn.textContent="Saving…";await flushSave();closeSheet();S=null;ngSel=null;ngSlot=null;{const mm=getMeta();mm.exit=1;setMeta(mm);}window._ngq="";applyTheme(null);ngMode=mode;render();window.scrollTo(0,0);};
